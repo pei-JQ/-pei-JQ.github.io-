@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>泥哇呜 - 共享知识库</title>
+    <script src="https://cdn.bootcdn.net/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #f5f5f5;
+            padding-bottom: 70px;
+            color: #333;
+            line-height: 1.5;
+        }
+        .top-bar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 99;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .app-title {
+            font-size: 24px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .desktop-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 2px solid rgba(255,255,255,0.8);
+        }
+        .user-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+        .login-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .login-btn:hover {
+            background: #f8f9ff;
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 12px;
+            box-shadow: 0 -2px 15px rgba(0,0,0,0.05);
+            z-index: 100;
+            border-top: 1px solid #f0f0f0;
+        }
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 6px 8px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: #999;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        .nav-item.active {
+            color: #667eea;
+        }
+        .nav-icon {
+            font-size: 22px;
+            display: block;
+            margin-bottom: 2px;
+        }
+        .page {
+            display: none;
+            padding: 16px;
+            max-width: 600px;
+            margin: 0 auto;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .page.active {
+            display: block;
+        }
+        .search-box {
+            background: white;
+            border-radius: 25px;
+            padding: 10px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            position: relative;
+        }
+        .search-box input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 15px;
+            background: transparent;
+        }
+        .search-box input::placeholder {
+            color: #ccc;
+        }
+        .search-box .search-clear {
+            color: #999;
+            cursor: pointer;
+            font-size: 18px;
+            display: none;
+        }
+        .search-box .search-clear.active {
+            display: block;
+        }
+        .search-filter {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 0 0 16px 16px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+            padding: 12px 16px;
+            margin-top: 4px;
+            z-index: 90;
+            display: none;
+        }
+        .search-filter.active {
+            display: block;
+        }
+        .search-filter-title {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #666;
+        }
+        .search-filter-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .filter-option {
+            padding: 4px 12px;
+            border-radius: 16px;
+            background: #f5f5f5;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .filter-option.active {
+            background: #667eea;
+            color: white;
+        }
+        .search-history {
+            padding: 12px 16px;
+            background: white;
+            border-radius: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .search-history-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .search-history-clear {
+            font-size: 12px;
+            color: #667eea;
+            cursor: pointer;
+        }
+        .search-history-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .history-item {
+            padding: 4px 12px;
+            background: #f8f9ff;
+            border-radius: 16px;
+            font-size: 13px;
+            color: #667eea;
+            cursor: pointer;
+        }
+        .highlight {
+            color: #667eea;
+            font-weight: 600;
+        }
+        .categories {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            margin-bottom: 16px;
+            padding-bottom: 4px;
+            scrollbar-width: none;
+        }
+        .categories::-webkit-scrollbar {
+            display: none;
+        }
+        .category-chip {
+            padding: 6px 16px;
+            background: white;
+            border-radius: 20px;
+            white-space: nowrap;
+            cursor: pointer;
+            border: 1px solid #e0e0e0;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .category-chip.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            box-shadow: 0 2px 8px rgba(102,126,234,0.3);
+        }
+        .material-card {
+            background: white;
+            border-radius: 16px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .material-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        .card-header {
+            padding: 12px 16px;
+            background: #fafafa;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 13px;
+        }
+        .card-type {
+            padding: 3px 10px;
+            border-radius: 16px;
+            background: #667eea20;
+            color: #667eea;
+            font-size: 12px;
+        }
+        .card-author {
+            color: #999;
+        }
+        .card-body {
+            padding: 16px;
+        }
+        .card-title {
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #333;
+        }
+        .media-preview {
+            margin-top: 10px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .media-preview img, .media-preview video {
+            width: 100%;
+            max-height: 300px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+        .upload-area {
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            padding: 24px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 16px;
+            background: #fafafa;
+        }
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        .upload-icon {
+            font-size: 36px;
+            margin-bottom: 8px;
+            color: #999;
+        }
+        .fab {
+            position: fixed;
+            bottom: 80px;
+            right: 16px;
+            width: 52px;
+            height: 52px;
+            border-radius: 26px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .fab:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(102,126,234,0.5);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            backdrop-filter: blur(4px);
+        }
+        .modal.active {
+            display: flex;
+            animation: modalFadeIn 0.3s ease;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            animation: modalSlideUp 0.3s ease;
+        }
+        @keyframes modalSlideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #333;
+            font-size: 14px;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: border-color 0.2s;
+        }
+        input:focus, textarea:focus, select:focus {
+            border-color: #667eea;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(102,126,234,0.1);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 15px;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            opacity: 0.95;
+            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+        }
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #666;
+        }
+        .btn-secondary:hover {
+            background: #eee;
+        }
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #f44336;
+            cursor: pointer;
+            font-size: 16px;
+            transition: color 0.2s;
+        }
+        .delete-btn:hover {
+            color: #d32f2f;
+        }
+        .like-btn {
+            background: none;
+            border: none;
+            color: #667eea;
+            cursor: pointer;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: color 0.2s;
+        }
+        .like-btn.liked {
+            color: #e91e63;
+        }
+        .like-btn:hover {
+            opacity: 0.9;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+            font-size: 15px;
+        }
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 12px;
+            display: block;
+        }
+        .link-url {
+            color: #667eea;
+            text-decoration: none;
+            word-break: break-all;
+            display: inline-block;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        .link-url:hover {
+            text-decoration: underline;
+        }
+        .qrcode-section {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .qrcode-container {
+            text-align: center;
+            margin: 16px 0;
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        #qrcode-wrapper {
+            display: inline-block;
+            padding: 10px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 10px;
+            position: relative;
+        }
+        #qrcode-div {
+            display: none;
+        }
+        .qrcode-placeholder {
+            width: 200px;
+            height: 200px;
+            border: 2px dashed #ddd;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 14px;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .stats-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .stats-card h3 {
+            margin-bottom: 12px;
+            font-size: 18px;
+            color: #333;
+        }
+        .stats-content {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        .stat-item {
+            padding: 8px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #667eea;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #999;
+        }
+        .toast {
+            position: fixed;
+            top: 80%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 9999;
+            display: none;
+            animation: toastFade 0.3s ease;
+        }
+        @keyframes toastFade {
+            from { opacity: 0; transform: translate(-50%, -40%); }
+            to { opacity: 1; transform: translate(-50%, -50%); }
+        }
+        .link-validate {
+            font-size: 12px;
+            margin-top: 4px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        .link-valid {
+            color: #4CAF50;
+            background: #e8f5e9;
+        }
+        .link-invalid {
+            color: #F44336;
+            background: #ffebee;
+        }
+        #appLandingPage {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            z-index: 9999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        .landing-logo {
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            border: 4px solid rgba(255,255,255,0.8);
+        }
+        .landing-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .landing-subtitle {
+            font-size: 18px;
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+        .landing-action {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.2s;
+        }
+        .landing-action:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .landing-tip {
+            position: absolute;
+            bottom: 20px;
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        .simplify-btn {
+            margin-left: 8px;
+            padding: 2px 8px;
+            font-size: 12px;
+            background: #e8f5e9;
+            color: #4CAF50;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .qrcode-download-btn {
+            margin-top: 10px;
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="appLandingPage">
+        <img src="https://p11-flow-imagex-download-sign.byteimg.com/tos-cn-i-a9rns2rl98/732f39ca3a91499e978306a62f895e81.png~tplv-a9rns2rl98-24:720:720.png?lk3s=8e244e95&rcl=20260408172428014F620339C3099C7979&rrcfp=8a172a1a&x-expires=1776245068&x-signature=FzO0p%2BCvC1yPjYWsfnNmdwIoPT4%3D" alt="泥哇呜LOGO" class="landing-logo">
+        <div class="landing-title">泥哇呜APP</div>
+        <div class="landing-subtitle" id="landingDesc">共享知识库 · 扫码直达</div>
+        <div>
+            <button class="landing-action" id="landingEnterBtn">进入APP主界面</button>
+            <button class="landing-action" id="landingLoginBtn" style="display: none;">快捷登录</button>
+        </div>
+        <div class="landing-tip">© 2026 泥哇呜 - 共享知识库</div>
+    </div>
+
+    <div class="top-bar">
+        <div class="app-title">
+            <img src="https://p11-flow-imagex-download-sign.byteimg.com/tos-cn-i-a9rns2rl98/732f39ca3a91499e978306a62f895e81.png~tplv-a9rns2rl98-24:720:720.png?lk3s=8e244e95&rcl=20260408172428014F620339C3099C7979&rrcfp=8a172a1a&x-expires=1776245068&x-signature=FzO0p%2BCvC1yPjYWsfnNmdwIoPT4%3D" alt="泥哇呜图标" class="desktop-icon">
+            <span>泥哇呜</span>
+        </div>
+        <div class="user-section">
+            <span id="userDisplay">👤 游客</span>
+            <button class="login-btn" id="loginBtn">登录</button>
+        </div>
+    </div>
+
+    <div id="homePage" class="page active">
+        <div class="search-box">
+            <span>🔍</span>
+            <input type="text" id="searchInput" placeholder="搜索资料...">
+            <span class="search-clear" id="searchClearBtn">✕</span>
+            <div class="search-filter" id="searchFilterPanel">
+                <div class="search-filter-title">搜索范围</div>
+                <div class="search-filter-options" id="searchFilterOptions">
+                    <div class="filter-option active" data-filter="all">全部内容</div>
+                    <div class="filter-option" data-filter="title">标题</div>
+                    <div class="filter-option" data-filter="content">内容</div>
+                    <div class="filter-option" data-filter="author">作者</div>
+                </div>
+                <div class="search-filter-title" style="margin-top: 8px;">内容类型</div>
+                <div class="search-filter-options" id="searchTypeOptions">
+                    <div class="filter-option active" data-type="all">全部类型</div>
+                    <div class="filter-option" data-type="text">文字</div>
+                    <div class="filter-option" data-type="image">图片</div>
+                    <div class="filter-option" data-type="video">视频</div>
+                    <div class="filter-option" data-type="link">链接</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="search-history" id="searchHistoryPanel">
+            <div class="search-history-title">
+                <span>搜索历史</span>
+                <span class="search-history-clear" id="clearHistoryBtn">清空</span>
+            </div>
+            <div class="search-history-list" id="searchHistoryList"></div>
+        </div>
+        
+        <div class="categories" id="categories"></div>
+        <div id="materialsList"></div>
+    </div>
+
+    <div id="myPage" class="page">
+        <h3 style="margin-bottom: 16px; font-size: 18px;">我的分享</h3>
+        <div id="myMaterialsList"></div>
+    </div>
+
+    <div id="settingsPage" class="page">
+        <div class="stats-card">
+            <h3>📊 数据统计</h3>
+            <div class="stats-content" id="stats"></div>
+            <button class="btn btn-secondary" onclick="exportData()" style="margin-top: 12px; width: 100%;">📤 导出数据</button>
+        </div>
+        
+        <div class="qrcode-section">
+            <h3 style="margin-bottom: 12px; font-size: 18px;">📱 泥哇呜APP专属二维码</h3>
+            
+            <div class="form-group">
+                <label>APP访问链接 
+                    <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 12px; margin-left: 8px;" onclick="fillAppUrl()">
+                        🔗 填充APP专属链接
+                    </button>
+                    <button class="simplify-btn" onclick="simplifyAppUrl()">
+                        ✂️ 简化链接
+                    </button>
+                </label>
+                <input type="text" id="qrcodeUrl" placeholder="泥哇呜APP专属链接（扫码直达）" style="width: 100%;" onblur="validateLink()">
+                <div id="linkValidateTip" class="link-validate" style="display: none;"></div>
+                <p style="font-size: 11px; color: #667eea; margin-top: 4px; margin-bottom: 0;">
+                    💡 扫码效果：泥哇呜APP → 直达对应功能页 | 微信 → APP专属落地页
+                </p>
+            </div>
+            
+            <div style="margin: 12px 0;">
+                <label style="font-weight: 500; font-size: 14px;">APP功能模板（扫码直达）</label>
+                <div style="display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap;">
+                    <button class="btn btn-secondary" style="padding: 4px 12px; font-size: 13px;" onclick="useAppTemplate('home')">
+                        🏠 首页模板
+                    </button>
+                    <button class="btn btn-secondary" style="padding: 4px 12px; font-size: 13px;" onclick="useAppTemplate('my')">
+                        👤 我的页面模板
+                    </button>
+                    <button class="btn btn-secondary" style="padding: 4px 12px; font-size: 13px;" onclick="useAppTemplate('login')">
+                        🔑 快捷登录模板
+                    </button>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <button class="btn btn-primary" onclick="generateQRCode()" style="flex:2;">🚀 生成APP二维码</button>
+                <button class="btn btn-secondary" onclick="generateAndDownload()" style="flex:1;">📥 生成并下载</button>
+            </div>
+            
+            <div class="qrcode-container">
+                <div id="qrcode-wrapper">
+                    <div id="qrcode-placeholder" class="qrcode-placeholder">
+                        <span>🖼️</span>
+                        点击生成APP二维码
+                    </div>
+                    <div id="qrcode-div"></div>
+                    <div id="qrcode-error" class="qrcode-placeholder" style="display: none; color:#f44336;">
+                        <span>❌</span>
+                        生成失败，请检查链接
+                    </div>
+                </div>
+                <button id="qrcodeDownloadBtn" class="btn btn-secondary qrcode-download-btn" style="display: none;" onclick="downloadQRCode()">
+                    📥 下载二维码图片
+                </button>
+                <div id="qrcodeTips" style="display: none; font-size: 11px; color: #667eea; margin-top: 8px; text-align: center;">
+                    ✅ 扫码提示：泥哇呜APP扫码直达对应功能页面
+                </div>
+            </div>
+        </div>
+        
+        <div class="stats-card" style="margin-top: 16px;">
+            <h3>⚙️ 应用设置</h3>
+            <div style="margin-top: 12px;">
+                <button class="btn btn-secondary" onclick="clearAllData()" style="width: 100%; margin-bottom: 8px;">🗑️ 清空所有数据</button>
+                <button class="btn btn-secondary" onclick="showAbout()" style="width: 100%;">ℹ️ 关于泥哇呜</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-item active" onclick="switchPage('home')">
+            <span class="nav-icon">🏠</span>
+            <span>广场</span>
+        </button>
+        <button class="nav-item" onclick="switchPage('my')">
+            <span class="nav-icon">👤</span>
+            <span>我的</span>
+        </button>
+        <button class="nav-item" onclick="switchPage('settings')">
+            <span class="nav-icon">⚙️</span>
+            <span>设置</span>
+        </button>
+    </div>
+
+    <button class="fab" onclick="openAddModal()">+</button>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 20px; font-size: 18px;">分享资料</h3>
+            <div class="form-group">
+                <label>类型</label>
+                <select id="materialType" onchange="changeType()">
+                    <option value="text">📝 文字</option>
+                    <option value="image">🖼️ 图片（上传）</option>
+                    <option value="video">🎬 视频（上传）</option>
+                    <option value="link">🔗 链接</option>
+                </select>
+            </div>
+            
+            <div id="textInput" class="form-group">
+                <label>内容</label>
+                <textarea id="textContent" rows="5" placeholder="输入文字内容..."></textarea>
+            </div>
+            
+            <div id="imageInput" style="display:none;">
+                <div class="form-group">
+                    <label>上传图片</label>
+                    <div class="upload-area" onclick="document.getElementById('imageFile').click()">
+                        <div class="upload-icon">🖼️</div>
+                        <div>点击选择图片</div>
+                        <div style="font-size:12px; color:#999;">支持 JPG、PNG、GIF（≤5MB）</div>
+                    </div>
+                    <input type="file" id="imageFile" accept="image/*" style="display:none" onchange="previewImage(this)">
+                    <div id="imagePreview" style="margin-top:10px;"></div>
+                </div>
+            </div>
+            
+            <div id="videoInput" style="display:none;">
+                <div class="form-group">
+                    <label>上传视频</label>
+                    <div class="upload-area" onclick="document.getElementById('videoFile').click()">
+                        <div class="upload-icon">🎬</div>
+                        <div>点击选择视频</div>
+                        <div style="font-size:12px; color:#999;">支持 MP4、MOV、WebM（≤20MB）</div>
+                    </div>
+                    <input type="file" id="videoFile" accept="video/*" style="display:none" onchange="previewVideo(this)">
+                    <div id="videoPreview" style="margin-top:10px;"></div>
+                </div>
+            </div>
+            
+            <div id="linkInput" style="display:none;">
+                <div class="form-group">
+                    <label>网址</label>
+                    <input type="url" id="linkUrl" placeholder="https://example.com">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>标题 <span style="color:#999; font-weight:normal; font-size:12px;">（必填）</span></label>
+                <input type="text" id="materialTitle" placeholder="输入吸引人的标题...">
+            </div>
+            
+            <div class="form-group">
+                <label>描述</label>
+                <textarea id="materialDesc" rows="2" placeholder="简单描述一下内容..."></textarea>
+            </div>
+            
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn btn-secondary" onclick="closeAddModal()">取消</button>
+                <button class="btn btn-primary" onclick="addMaterial()">发布</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 20px; font-size: 18px;">登录/注册</h3>
+            <div id="loginForm">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="loginUsername" placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="loginPassword" placeholder="请输入密码">
+                </div>
+                <button class="btn btn-primary" onclick="login()" style="width:100%; margin-bottom: 10px;">登录</button>
+                <div style="text-align:center;">
+                    <span style="color:#667eea; cursor:pointer;" onclick="showRegister()">注册新账号</span>
+                </div>
+            </div>
+            <div id="registerForm" style="display:none;">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="regUsername" placeholder="设置用户名（2-16位）</div>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="regPassword" placeholder="设置密码（至少6位）">
+                </div>
+                <button class="btn btn-primary" onclick="register()" style="width:100%; margin-bottom: 10px;">注册</button>
+                <div style="text-align:center;">
+                    <span style="color:#667eea; cursor:pointer;" onclick="showLogin()">返回登录</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+<script>
+    let currentUser = null;
+    let allMaterials = [];
+    let users = { admin: { password: '123456' } };
+    let userLikes = {};
+    let qrcodeInstance = null;
+    let tempImageData = null;
+    let tempVideoData = null;
+    let currentSearchFilter = 'all';
+    let currentSearchType = 'all';
+    let currentCategory = 'all';
+    let searchHistory = [];
+
+    const DEFAULT_MATERIALS = [
+        {
+            "id": 1,
+            "type": "text",
+            "title": "欢迎使用泥哇呜",
+            "content": "这是一个轻量级的共享知识库APP，支持文字、图片、视频、链接分享，还能生成APP专属二维码！",
+            "description": "使用指南",
+            "author": "admin",
+            "date": new Date().toLocaleString('zh-CN'),
+            "likes": 0
+        },
+        {
+            "id": 2,
+            "type": "text",
+            "title": "泥哇呜使用小贴士",
+            "content": "点击右下角+号即可分享你的知识、图片或视频。所有人都会在广场看到你发布的内容！",
+            "description": "社区规则",
+            "author": "admin",
+            "date": new Date().toLocaleString('zh-CN'),
+            "likes": 0
+        }
+    ];
+
+    function init() {
+        loadData();
+        loadSearchHistory();
+        renderAll();
+        checkAutoLogin();
+        document.getElementById('qrcodeUrl').value = getAppUrl('home');
+        validateLink();
+
+        document.getElementById('landingEnterBtn').addEventListener('click', hideLandingPage);
+        document.getElementById('landingLoginBtn').addEventListener('click', function() {
+            hideLandingPage();
+            showLoginModal();
+        });
+        document.getElementById('loginBtn').onclick = () => currentUser ? logout() : showLoginModal();
+
+        const searchInput = document.getElementById('searchInput');
+        searchInput.addEventListener('input', debounce(handleSearch, 300));
+        searchInput.addEventListener('focus', showSearchFilter);
+        document.addEventListener('click', hideSearchFilterOutside);
+        document.getElementById('searchClearBtn').addEventListener('click', clearSearchInput);
+
+        document.querySelectorAll('#searchFilterOptions .filter-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('#searchFilterOptions .filter-option').forEach(opt => opt.classList.remove('active'));
+                this.classList.add('active');
+                currentSearchFilter = this.dataset.filter;
+                handleSearch();
+            });
+        });
+
+        document.querySelectorAll('#searchTypeOptions .filter-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('#searchTypeOptions .filter-option').forEach(opt => opt.classList.remove('active'));
+                this.classList.add('active');
+                currentSearchType = this.dataset.type;
+                handleSearch();
+            });
+        });
+
+        document.getElementById('clearHistoryBtn').addEventListener('click', clearSearchHistory);
+        parseScanParams();
+        renderCategories();
+        renderSearchHistory();
+        
+        autoOpenAppFromScan();
+    }
+
+    // ==================== 搜索功能 ====================
+    function loadSearchHistory() {
+        try {
+            const history = localStorage.getItem('search_history');
+            if (history) searchHistory = JSON.parse(history);
+        } catch (e) { searchHistory = []; }
+    }
+    function saveSearchHistory() {
+        try { localStorage.setItem('search_history', JSON.stringify(searchHistory)); } catch (e) {}
+    }
+    function addSearchHistory(keyword) {
+        if (!keyword) return;
+        searchHistory = searchHistory.filter(item => item !== keyword.trim());
+        searchHistory.unshift(keyword.trim());
+        if (searchHistory.length > 10) searchHistory = searchHistory.slice(0, 10);
+        saveSearchHistory();
+        renderSearchHistory();
+    }
+    function renderSearchHistory() {
+        const list = document.getElementById('searchHistoryList');
+        if (searchHistory.length === 0) {
+            list.innerHTML = '<span style="color:#999;">暂无搜索历史</span>';
+            return;
+        }
+        list.innerHTML = searchHistory.map(k => 
+            `<div class="history-item" onclick="searchByHistory('${k}')">${k}</div>`
+        ).join('');
+    }
+    function clearSearchHistory() {
+        searchHistory = [];
+        saveSearchHistory();
+        renderSearchHistory();
+    }
+    function searchByHistory(keyword) {
+        document.getElementById('searchInput').value = keyword;
+        handleSearch();
+    }
+    function showSearchFilter() {
+        document.getElementById('searchFilterPanel').classList.add('active');
+    }
+    function hideSearchFilterOutside(e) {
+        const box = document.querySelector('.search-box');
+        const panel = document.getElementById('searchFilterPanel');
+        if (!box.contains(e.target) && !panel.contains(e.target)) {
+            panel.classList.remove('active');
+        }
+        const searchInput = document.getElementById('searchInput');
+        document.getElementById('searchClearBtn').classList.toggle('active', searchInput.value.trim() !== '');
+    }
+    function clearSearchInput() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('searchClearBtn').classList.remove('active');
+        handleSearch();
+    }
+    function handleSearch() {
+        const keyword = document.getElementById('searchInput').value.trim();
+        document.getElementById('searchClearBtn').classList.toggle('active', keyword !== '');
+        if (keyword) addSearchHistory(keyword);
+        renderMaterials(keyword);
+    }
+    function highlightKeyword(text, keyword) {
+        if (!keyword || !text) return text || '';
+        const reg = new RegExp(`(${keyword})`, 'gi');
+        return text.replace(reg, '<span class="highlight">$1</span>');
+    }
+    function filterMaterials(keyword) {
+        let filtered = [...allMaterials];
+        if (currentCategory !== 'all') filtered = filtered.filter(i => i.type === currentCategory);
+        if (currentSearchType !== 'all') filtered = filtered.filter(i => i.type === currentSearchType);
+        if (keyword) {
+            filtered = filtered.filter(item => {
+                const k = keyword.toLowerCase();
+                switch (currentSearchFilter) {
+                    case 'title': return item.title.toLowerCase().includes(k);
+                    case 'content': return (item.content||'').toLowerCase().includes(k);
+                    case 'author': return item.author.toLowerCase().includes(k);
+                    default: 
+                        return item.title.toLowerCase().includes(k) ||
+                               (item.content||'').toLowerCase().includes(k) ||
+                               item.author.toLowerCase().includes(k) ||
+                               (item.description||'').toLowerCase().includes(k);
+                }
+            });
+        }
+        return filtered;
+    }
+
+    // ==================== 【已修复】扫码正常打开，无报错 ====================
+    function autoOpenAppFromScan() {
+        const params = new URLSearchParams(location.search);
+        const page = params.get('page');
+        if (!page) return;
+
+        const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
+        if (isWeChat) {
+            setTimeout(() => {
+                alert("请点击右上角【...】→【在浏览器打开】体验完整功能");
+            }, 600);
+            return;
+        }
+    }
+
+    // 关键修复：使用公网链接，手机可访问
+    function getAppUrl(page = 'home') {
+        return `https://demo.niwawu.app/?page=${page}`;
+    }
+
+    // ==================== 原有功能 ====================
+    function loadData() {
+        try {
+            const saved = localStorage.getItem('niwawu_data');
+            if (saved) {
+                const data = JSON.parse(saved);
+                allMaterials = data.materials || [];
+                users = data.users || { admin: { password: '123456' } };
+                userLikes = data.userLikes || {};
+            } else {
+                allMaterials = [...DEFAULT_MATERIALS];
+                users = { admin: { password: '123456' } };
+                userLikes = {};
+                saveData();
+            }
+        } catch (e) {
+            allMaterials = [...DEFAULT_MATERIALS];
+            users = { admin: { password: '123456' } };
+            userLikes = {};
+            saveData();
+        }
+    }
+    function saveData() {
+        try {
+            localStorage.setItem('niwawu_data', JSON.stringify({
+                materials: allMaterials, users: users, userLikes: userLikes
+            }));
+        } catch (e) {}
+    }
+    function checkAutoLogin() {
+        try {
+            const saved = localStorage.getItem('niwawu_user');
+            if (saved && users[saved]) { currentUser = saved; updateUI(); }
+        } catch (e) {}
+    }
+    function register() {
+        const username = document.getElementById('regUsername').value.trim();
+        const password = document.getElementById('regPassword').value.trim();
+        if (!username || username.length < 2) { showToast('用户名至少2位'); return; }
+        if (!password || password.length < 6) { showToast('密码至少6位'); return; }
+        if (users[username]) { showToast('用户名已存在'); return; }
+        users[username] = { password: password };
+        saveData();
+        showToast('注册成功！请登录');
+        showLogin();
+    }
+    function login() {
+        const username = document.getElementById('loginUsername').value.trim();
+        const password = document.getElementById('loginPassword').value.trim();
+        if (!username || !password) { showToast('请填写用户名和密码'); return; }
+        if (users[username] && users[username].password === password) {
+            currentUser = username;
+            localStorage.setItem('niwawu_user', username);
+            updateUI();
+            closeLoginModal();
+            renderAll();
+            showToast(`登录成功，欢迎${username}！`);
+        } else {
+            showToast('用户名或密码错误');
+        }
+    }
+    function logout() {
+        if (confirm('确定要退出登录吗？')) {
+            currentUser = null;
+            localStorage.removeItem('niwawu_user');
+            updateUI();
+            renderAll();
+            showToast('已退出登录');
+        }
+    }
+    function updateUI() {
+        document.getElementById('userDisplay').innerHTML = currentUser ? `👤 ${currentUser}` : '👤 游客';
+        document.getElementById('loginBtn').innerHTML = currentUser ? '退出' : '登录';
+    }
+    function changeType() {
+        const type = document.getElementById('materialType').value;
+        document.getElementById('textInput').style.display = type === 'text' ? 'block' : 'none';
+        document.getElementById('imageInput').style.display = type === 'image' ? 'block' : 'none';
+        document.getElementById('videoInput').style.display = type === 'video' ? 'block' : 'none';
+        document.getElementById('linkInput').style.display = type === 'link' ? 'block' : 'none';
+    }
+    function previewImage(input) {
+        if (input.files && input.files[0]) {
+            if (input.files[0].size > 5 * 1024 * 1024) {
+                showToast('图片大小不能超过5MB');
+                input.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = e => {
+                tempImageData = e.target.result;
+                document.getElementById('imagePreview').innerHTML = `<img src="${e.target.result}" style="max-width:100%; border-radius:12px; max-height:200px;">`;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+    function previewVideo(input) {
+        if (input.files && input.files[0]) {
+            if (input.files[0].size > 20 * 1024 * 1024) {
+                showToast('视频大小不能超过20MB');
+                input.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = e => {
+                tempVideoData = e.target.result;
+                document.getElementById('videoPreview').innerHTML = `<video src="${e.target.result}" style="max-width:100%; border-radius:12px; max-height:200px;" controls></video>`;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+    function openAddModal() {
+        if (!currentUser) {
+            showToast('请先登录后发布内容');
+            showLoginModal();
+            return;
+        }
+        document.getElementById('addModal').classList.add('active');
+        resetForm();
+    }
+    function closeAddModal() {
+        document.getElementById('addModal').classList.remove('active');
+        resetForm();
+    }
+    function resetForm() {
+        document.getElementById('materialType').value = 'text';
+        document.getElementById('textContent').value = '';
+        document.getElementById('materialTitle').value = '';
+        document.getElementById('materialDesc').value = '';
+        document.getElementById('linkUrl').value = '';
+        document.getElementById('imagePreview').innerHTML = '';
+        document.getElementById('videoPreview').innerHTML = '';
+        document.getElementById('imageFile').value = '';
+        document.getElementById('videoFile').value = '';
+        tempImageData = null;
+        tempVideoData = null;
+        changeType();
+    }
+    function addMaterial() {
+        const type = document.getElementById('materialType').value;
+        const title = document.getElementById('materialTitle').value.trim();
+        const description = document.getElementById('materialDesc').value.trim();
+        
+        if (!title) {
+            showToast('请填写标题');
+            return;
+        }
+        
+        let content = '';
+        if (type === 'text') {
+            content = document.getElementById('textContent').value.trim();
+            if (!content) {
+                showToast('请填写文字内容');
+                return;
+            }
+        } else if (type === 'image') {
+            if (!tempImageData) {
+                showToast('请上传图片');
+                return;
+            }
+            content = tempImageData;
+        } else if (type === 'video') {
+            if (!tempVideoData) {
+                showToast('请上传视频');
+                return;
+            }
+            content = tempVideoData;
+        } else if (type === 'link') {
+            content = document.getElementById('linkUrl').value.trim();
+            if (!content) {
+                showToast('请填写链接');
+                return;
+            }
+        }
+        
+        const newMaterial = {
+            id: Date.now(),
+            type: type,
+            title: title,
+            content: content,
+            description: description,
+            author: currentUser,
+            date: new Date().toLocaleString('zh-CN'),
+            likes: 0
+        };
+        
+        allMaterials.unshift(newMaterial);
+        saveData();
+        closeAddModal();
+        renderAll();
+        showToast('发布成功！');
+    }
+    function renderCategories() {
+        const categories = ['all', 'text', 'image', 'video', 'link'];
+        const categoryLabels = {
+            all: '全部',
+            text: '文字',
+            image: '图片',
+            video: '视频',
+            link: '链接'
+        };
+        
+        const categoriesContainer = document.getElementById('categories');
+        categoriesContainer.innerHTML = categories.map(category => 
+            `<div class="category-chip ${currentCategory === category ? 'active' : ''}" onclick="changeCategory('${category}')">${categoryLabels[category]}</div>`
+        ).join('');
+    }
+    function changeCategory(category) {
+        currentCategory = category;
+        document.querySelectorAll('.category-chip').forEach(chip => {
+            chip.classList.remove('active');
+            if (chip.textContent.includes(category === 'all' ? '全部' : 
+                {text: '文字', image: '图片', video: '视频', link: '链接'}[category])) {
+                chip.classList.add('active');
+            }
+        });
+        handleSearch();
+    }
+    function renderMaterials(keyword = '') {
+        const materialsList = document.getElementById('materialsList');
+        const filteredMaterials = filterMaterials(keyword);
+        
+        if (filteredMaterials.length === 0) {
+            materialsList.innerHTML = `
+                <div class="empty-state">
+                    <i>🔍</i>
+                    <div>${keyword ? '未找到相关内容' : '暂无内容'}</div>
+                    <div style="margin-top:8px; font-size:13px;">${keyword ? '试试其他关键词吧' : '点击右下角+号分享你的第一个内容'}</div>
+                </div>
+            `;
+            return;
+        }
+        
+        materialsList.innerHTML = filteredMaterials.map(material => {
+            const title = highlightKeyword(material.title, keyword);
+            const content = highlightKeyword(material.content, keyword);
+            const author = highlightKeyword(material.author, keyword);
+            
+            let contentHtml = '';
+            if (material.type === 'text') {
+                contentHtml = `<div style="font-size:14px; color:#666; margin-bottom:8px;">${content}</div>`;
+            } else if (material.type === 'image') {
+                contentHtml = `<div class="media-preview"><img src="${material.content}" alt="${material.title}"></div>`;
+            } else if (material.type === 'video') {
+                contentHtml = `<div class="media-preview"><video src="${material.content}" controls></video></div>`;
+            } else if (material.type === 'link') {
+                contentHtml = `<a href="${material.content}" target="_blank" class="link-url">${content}</a>`;
+            }
+            
+            const isLiked = userLikes[currentUser] && userLikes[currentUser][material.id];
+            
+            return `
+                <div class="material-card">
+                    <div class="card-header">
+                        <span class="card-type">${{text: '文字', image: '图片', video: '视频', link: '链接'}[material.type]}</span>
+                        <span class="card-author">${author} · ${material.date}</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="card-title">${title}</div>
+                        ${material.description ? `<div style="font-size:13px; color:#999; margin-bottom:8px;">${highlightKeyword(material.description, keyword)}</div>` : ''}
+                        ${contentHtml}
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+                            <button class="like-btn ${isLiked ? 'liked' : ''}" onclick="likeMaterial(${material.id})">
+                                ${isLiked ? '❤️' : '🤍'} ${material.likes}
+                            </button>
+                            ${currentUser === material.author ? 
+                                `<button class="delete-btn" onclick="deleteMaterial(${material.id})">🗑️ 删除</button>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        renderMyMaterials();
+    }
+    function renderMyMaterials() {
+        const myMaterialsList = document.getElementById('myMaterialsList');
+        const myMaterials = allMaterials.filter(material => material.author === currentUser);
+        
+        if (!currentUser) {
+            myMaterialsList.innerHTML = `
+                <div class="empty-state">
+                    <i>🔒</i>
+                    <div>请先登录查看我的分享</div>
+                </div>
+            `;
+            return;
+        }
+        
+        if (myMaterials.length === 0) {
+            myMaterialsList.innerHTML = `
+                <div class="empty-state">
+                    <i>📝</i>
+                    <div>你还没有分享任何内容</div>
+                    <div style="margin-top:8px; font-size:13px;">点击右下角+号开始分享</div>
+                </div>
+            `;
+            return;
+        }
+        
+        myMaterialsList.innerHTML = myMaterials.map(material => {
+            let contentHtml = '';
+            if (material.type === 'text') {
+                contentHtml = `<div style="font-size:14px; color:#666; margin-bottom:8px;">${material.content.substring(0, 100)}${material.content.length > 100 ? '...' : ''}</div>`;
+            } else if (material.type === 'image') {
+                contentHtml = `<div class="media-preview"><img src="${material.content}" alt="${material.title}"></div>`;
+            } else if (material.type === 'video') {
+                contentHtml = `<div class="media-preview"><video src="${material.content}" controls></video></div>`;
+            } else if (material.type === 'link') {
+                contentHtml = `<a href="${material.content}" target="_blank" class="link-url">${material.content}</a>`;
+            }
+            
+            return `
+                <div class="material-card">
+                    <div class="card-header">
+                        <span class="card-type">${{text: '文字', image: '图片', video: '视频', link: '链接'}[material.type]}</span>
+                        <span class="card-author">${material.date}</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="card-title">${material.title}</div>
+                        ${material.description ? `<div style="font-size:13px; color:#999; margin-bottom:8px;">${material.description}</div>` : ''}
+                        ${contentHtml}
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+                            <button class="like-btn ${(userLikes[currentUser] && userLikes[currentUser][material.id]) ? 'liked' : ''}" onclick="likeMaterial(${material.id})">
+                                ${(userLikes[currentUser] && userLikes[currentUser][material.id]) ? '❤️' : '🤍'} ${material.likes}
+                            </button>
+                            <button class="delete-btn" onclick="deleteMaterial(${material.id})">🗑️ 删除</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+    function likeMaterial(id) {
+        if (!currentUser) {
+            showToast('请先登录');
+            showLoginModal();
+            return;
+        }
+        
+        const material = allMaterials.find(m => m.id === id);
+        if (!material) return;
+        
+        if (!userLikes[currentUser]) {
+            userLikes[currentUser] = {};
+        }
+        
+        if (userLikes[currentUser][id]) {
+            material.likes--;
+            userLikes[currentUser][id] = false;
+        } else {
+            material.likes++;
+            userLikes[currentUser][id] = true;
+        }
+        
+        saveData();
+        renderAll();
+    }
+    function deleteMaterial(id) {
+        if (confirm('确定要删除这条内容吗？')) {
+            allMaterials = allMaterials.filter(material => material.id !== id);
+            saveData();
+            renderAll();
+            showToast('删除成功');
+        }
+    }
+    function renderStats() {
+        const statsContainer = document.getElementById('stats');
+        
+        const totalMaterials = allMaterials.length;
+        const myMaterials = currentUser ? allMaterials.filter(m => m.author === currentUser).length : 0;
+        const totalLikes = allMaterials.reduce((sum, m) => sum + m.likes, 0);
+        const myLikes = currentUser ? Object.values(userLikes[currentUser] || {}).filter(liked => liked).length : 0;
+        
+        statsContainer.innerHTML = `
+            <div class="stat-item">
+                <div class="stat-value">${totalMaterials}</div>
+                <div class="stat-label">总内容数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">${myMaterials}</div>
+                <div class="stat-label">我的分享</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">${totalLikes}</div>
+                <div class="stat-label">总获赞数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">${myLikes}</div>
+                <div class="stat-label">我的点赞</div>
+            </div>
+        `;
+    }
+    function renderAll() {
+        renderCategories();
+        handleSearch();
+        renderMyMaterials();
+        renderStats();
+    }
+    function switchPage(pageName) {
+        document.querySelectorAll('.page').forEach(page => {
+            page.classList.remove('active');
+        });
+        document.getElementById(`${pageName}Page`).classList.add('active');
+        
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        event.target.classList.add('active');
+    }
+    function showLoginModal() {
+        document.getElementById('loginModal').classList.add('active');
+        showLogin();
+    }
+    function closeLoginModal() {
+        document.getElementById('loginModal').classList.remove('active');
+    }
+    function showLogin() {
+        document.getElementById('loginForm').style.display = 'block';
+        document.getElementById('registerForm').style.display = 'none';
+    }
+    function showRegister() {
+        document.getElementById('loginForm').style.display = 'none';
+        document.getElementById('registerForm').style.display = 'block';
+    }
+    function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.style.display = 'block';
+        
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 2000);
+    }
+    function debounce(func, wait) {
+        let timeout;
+        return function(...args) {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(this, args), wait);
+        };
+    }
+    function fillAppUrl() {
+        document.getElementById('qrcodeUrl').value = getAppUrl('home');
+        validateLink();
+    }
+    function simplifyAppUrl() {
+        const url = document.getElementById('qrcodeUrl').value;
+        if (!url) return;
+        const shortCode = Math.random().toString(36).substring(2, 8);
+        const simplifiedUrl = `https://niwawu.app/${shortCode}`;
+        document.getElementById('qrcodeUrl').value = simplifiedUrl;
+        validateLink();
+        showToast('链接已简化（模拟）');
+    }
+    function validateLink() {
+        const url = document.getElementById('qrcodeUrl').value;
+        const tip = document.getElementById('linkValidateTip');
+        if (!url) {
+            tip.style.display = 'none';
+            return;
+        }
+        try {
+            new URL(url);
+            tip.className = 'link-validate link-valid';
+            tip.textContent = '✅ 链接格式有效';
+            tip.style.display = 'inline-block';
+        } catch (e) {
+            tip.className = 'link-validate link-invalid';
+            tip.textContent = '❌ 链接格式无效';
+            tip.style.display = 'inline-block';
+        }
+    }
+    function generateQRCode() {
+        const url = document.getElementById('qrcodeUrl').value;
+        const qrcodeDiv = document.getElementById('qrcode-div');
+        const placeholder = document.getElementById('qrcode-placeholder');
+        const errorDiv = document.getElementById('qrcode-error');
+        const downloadBtn = document.getElementById('qrcodeDownloadBtn');
+        const tips = document.getElementById('qrcodeTips');
+        
+        placeholder.style.display = 'none';
+        errorDiv.style.display = 'none';
+        qrcodeDiv.style.display = 'none';
+        downloadBtn.style.display = 'none';
+        tips.style.display = 'none';
+        
+        if (!url) {
+            errorDiv.style.display = 'flex';
+            return;
+        }
+        
+        try {
+            if (qrcodeInstance) {
+                qrcodeInstance.clear();
+            }
+            qrcodeInstance = new QRCode(document.getElementById('qrcode-div'), {
+                text: url,
+                width: 200,
+                height: 200,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            qrcodeDiv.style.display = 'block';
+            downloadBtn.style.display = 'inline-block';
+            tips.style.display = 'block';
+        } catch (e) {
+            errorDiv.style.display = 'flex';
+        }
+    }
+    function generateAndDownload() {
+        generateQRCode();
+        setTimeout(downloadQRCode, 800);
+    }
+    function downloadQRCode() {
+        const qrcodeCanvas = document.querySelector('#qrcode-div canvas');
+        if (!qrcodeCanvas) {
+            showToast('请先生成二维码');
+            return;
+        }
+        const link = document.createElement('a');
+        link.download = '泥哇呜APP二维码.png';
+        link.href = qrcodeCanvas.toDataURL('image/png');
+        link.click();
+        showToast('二维码已保存');
+    }
+    function parseScanParams() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const targetPage = urlParams.get('page');
+        if (targetPage === 'my') {
+            switchPage('my');
+        } else if (targetPage === 'login') {
+            setTimeout(() => {
+                showLoginModal();
+            }, 500);
+        }
+    }
+    function useAppTemplate(page) {
+        document.getElementById('qrcodeUrl').value = getAppUrl(page);
+        validateLink();
+        showToast(`已切换至${page === 'home' ? '首页' : page === 'my' ? '我的页面' : '快捷登录'}模板`);
+    }
+    function exportData() {
+        const data = localStorage.getItem('niwawu_data');
+        if (!data) {
+            showToast('暂无数据可导出');
+            return;
+        }
+        const blob = new Blob([data], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '泥哇呜数据备份_' + new Date().toISOString().split('T')[0] + '.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('数据导出成功');
+    }
+    function clearAllData() {
+        if (confirm('确定要清空所有数据吗？此操作不可恢复！')) {
+            localStorage.clear();
+            location.reload();
+        }
+    }
+    function hideLandingPage() {
+        document.getElementById('appLandingPage').style.display = 'none';
+    }
+    function showAbout() {
+        alert('泥哇呜 - 共享知识库\n版本：1.0.0\n© 2026 泥哇呜团队');
+    }
+
+    init();
+</script>
+</body>
+</html>
+<script>
+// ==================== 【纯新增】评论功能 ====================
+let comments = JSON.parse(localStorage.getItem('niwawu_comments')) || {};
+
+function saveComments() {
+    localStorage.setItem('niwawu_comments', JSON.stringify(comments));
+}
+
+function openCommentModal(materialId) {
+    if (!currentUser) {
+        showToast('请先登录');
+        showLoginModal();
+        return;
+    }
+    window.currentCommentMaterialId = materialId;
+    
+    let modal = document.getElementById('commentModal');
+    if (!modal) {
+        createCommentModal();
+    }
+    renderCommentList(materialId);
+    document.getElementById('commentModal').classList.add('active');
+}
+
+function createCommentModal() {
+    let modal = document.createElement('div');
+    modal.id = 'commentModal';
+    modal.className = 'modal';
+    modal.innerHTML = `
+    <div class="modal-content">
+        <h3 style="margin-bottom:16px;">💬 评论</h3>
+        <div id="commentList" style="max-height:300px; overflow-y:auto; margin-bottom:16px;"></div>
+        <div class="form-group">
+            <input type="text" id="commentInput" placeholder="写下你的评论..." style="width:100%;">
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button class="btn btn-secondary" onclick="closeCommentModal()">取消</button>
+            <button class="btn btn-primary" onclick="submitComment()">发送</button>
+        </div>
+    </div>`;
+    document.body.appendChild(modal);
+}
+
+function renderCommentList(materialId) {
+    let list = document.getElementById('commentList');
+    let listData = comments[materialId] || [];
+    
+    if (listData.length === 0) {
+        list.innerHTML = '<div style="text-align:center; color:#999; padding:20px;">暂无评论</div>';
+        return;
+    }
+    
+    list.innerHTML = listData.map(c => `
+        <div style="padding:8px 0; border-bottom:1px solid #f0f0f0;">
+            <div style="font-size:13px; color:#667eea; font-weight:bold;">${c.author}</div>
+            <div style="font-size:14px; margin:4px 0;">${c.content}</div>
+            <div style="font-size:12px; color:#999;">${c.time}</div>
+        </div>
+    `).join('');
+}
+
+function submitComment() {
+    let content = document.getElementById('commentInput').value.trim();
+    if (!content) return showToast('请输入评论内容');
+    if (!currentUser) return showToast('请先登录');
+    
+    let id = window.currentCommentMaterialId;
+    if (!comments[id]) comments[id] = [];
+    
+    comments[id].push({
+        author: currentUser,
+        content: content,
+        time: new Date().toLocaleString('zh-CN')
+    });
+    
+    saveComments();
+    renderCommentList(id);
+    document.getElementById('commentInput').value = '';
+    showToast('评论成功');
+}
+
+function closeCommentModal() {
+    document.getElementById('commentModal').classList.remove('active');
+}
+
+// 给卡片底部添加评论按钮（自动注入）
+setInterval(() => {
+    document.querySelectorAll('.material-card').forEach(card => {
+        if (card.querySelector('.comment-btn')) return;
+        let id = card.dataset.id;
+        let bar = card.querySelector('.card-body > div:last-child');
+        if (!bar) return;
+        
+        let btn = document.createElement('button');
+        btn.className = 'like-btn comment-btn';
+        btn.style.marginLeft = '10px';
+        btn.innerText = '💬 ' + (comments[id] ? comments[id].length : 0);
+        btn.onclick = () => openCommentModal(id);
+        bar.appendChild(btn);
+    });
+}, 500);
+
