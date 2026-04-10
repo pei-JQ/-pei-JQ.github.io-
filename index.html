@@ -1779,3 +1779,613 @@ setInterval(() => {
     });
 }, 500);
 
+<!-- 1. 新增评论模态框（添加到现有模态框后） -->
+<div id="commentModal" class="modal">
+    <div class="modal-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="font-size: 18px; margin: 0;">💬 评论区</h3>
+            <span style="color: #999; font-size: 12px;" id="commentCount">0 条评论</span>
+        </div>
+        
+        <!-- 评论列表 -->
+        <div id="commentList" style="max-height: 300px; overflow-y: auto; margin-bottom: 16px; padding-right: 8px;">
+            <div class="empty-state" id="emptyComment">
+                <i>💭</i>
+                <div>暂无评论，快来抢沙发~</div>
+            </div>
+        </div>
+        
+        <!-- 评论输入框（仅登录可见） -->
+        <div id="commentInputArea" style="display: none;">
+            <div class="form-group" style="margin-bottom: 10px;">
+                <textarea id="commentContent" rows="3" placeholder="输入你的评论..." style="resize: none;"></textarea>
+            </div>
+            <div style="display: flex; justify-content: flex-end;">
+                <button class="btn btn-secondary" onclick="closeCommentModal()" style="margin-right: 8px;">取消</button>
+                <button class="btn btn-primary" onclick="submitComment()">发布评论</button>
+            </div>
+        </div>
+        
+        <!-- 游客提示（未登录显示） -->
+        <div id="commentGuestTip" class="empty-state" style="padding: 20px 0; display: none;">
+            <div style="font-size: 14px; color: #666;">登录后即可发布评论</div>
+            <button class="btn btn-primary" style="margin-top: 12px; padding: 8px 16px; font-size: 14px;" onclick="closeCommentModal();showLoginModal()">立即登录</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* 新增评论相关样式 */
+    .comment-item {
+        padding: 12px 0;
+        border-bottom: 1px solid #f0f0f0;
+        display: flex;
+        flex-direction: column;
+    }
+    .comment-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+    }
+    .comment-author {
+        font-weight: 500;
+        color: #333;
+        font-size: 14px;
+    }
+    .comment-time {
+        font-size: 12px;
+        color: #999;
+    }
+    .comment-content {
+        font-size: 14px;
+        color: #666;
+        line-height: 1.4;
+        margin-bottom: 6px;
+    }
+    .comment-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        font-size: 12px;
+    }
+    .comment-delete {
+        color: #f44336;
+        cursor: pointer;
+    }
+    .comment-delete:hover {
+        color: #d32f2f;
+    }
+    .card-actions {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 8px;
+        font-size: 14px;
+    }
+    .comment-btn {
+        background: none;
+        border: none;
+        color: #667eea;
+        cursor: pointer;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        transition: color 0.2s;
+    }
+    .comment-btn:hover {
+        opacity: 0.9;
+    }
+</style>
+
+<script>
+    // ==================== 评论功能新增代码 ====================
+    let currentCommentMaterialId = null; // 当前评论的资料ID
+    let allComments = []; // 所有评论数据
+
+    // 初始化评论数据
+    function initComments() {
+        try {
+            const comments = localStorage.getItem('allComments');
+            if (comments) allComments = JSON.parse(comments);
+        } catch (e) {
+            allComments = [];
+            saveComments();
+        }
+    }
+
+    // 保存评论到本地存储
+    function saveComments() {
+        try {
+            localStorage.setItem('allComments', JSON.stringify(allComments));
+        } catch (e) {
+            showToast('评论数据保存失败');
+        }
+    }
+
+    // 打开评论模态框
+    function openCommentModal(materialId) {
+        currentCommentMaterialId = materialId;
+        const modal = document.getElementById('commentModal');
+        modal.classList.add('active');
+        
+        // 根据登录状态显示输入框或游客提示
+        if (currentUser) {
+            document.getElementById('commentInputArea').style.display = 'block';
+            document.getElementById('commentGuestTip').style.display = 'none';
+        } else {
+            document.getElementById('commentInputArea').style.display = 'none';
+            document.getElementById('commentGuestTip').style.display = 'block';
+        }
+        
+        renderComments(); // 渲染评论列表
+    }
+
+    // 关闭评论模态框
+    function closeCommentModal() {
+        document.getElementById('commentModal').classList.remove('active');
+        document.getElementById('commentContent').value = ''; // 清空输入框
+        currentCommentMaterialId = null;
+    }
+
+    // 渲染评论列表
+    function renderComments() {
+        const commentList = document.getElementById('commentList');
+        const emptyComment = document.getElementById('emptyComment');
+        const commentCount = document.getElementById('commentCount');
+        
+        // 筛选当前资料的评论
+        const materialComments = allComments.filter(comment => comment.materialId === currentCommentMaterialId);
+        commentCount.textContent = `${materialComments.length} 条评论`;
+
+        if (materialComments.length === 0) {
+            commentList.innerHTML = '';
+            emptyComment.style.display = 'flex';
+            return;
+        }
+        
+        emptyComment.style.display = 'none';
+        commentList.innerHTML = '';
+        
+        // 按时间倒序排列
+        materialComments.sort((a, b) => new Date(b.time) - new Date(a.time)).forEach(comment => {
+            const commentItem = document.createElement('div');
+            commentItem.className = 'comment-item';
+            commentItem.innerHTML = `
+                <div class="comment-header">
+                    <span class="comment-author">${comment.author}</span>
+                    <span class="comment-time">${formatTime(comment.time)}</span>
+                </div>
+                <div class="comment-content">${escapeHtml(comment.content)}</div>
+                <div class="comment-actions">
+                    ${currentUser === comment.author ? 
+                        `<span class="comment-delete" onclick="deleteComment('${comment.id}')">删除</span>` : ''}
+                </div>
+            `;
+            commentList.appendChild(commentItem);
+        });
+    }
+
+    // 提交评论
+    function submitComment() {
+        if (!currentUser) {
+            showToast('请先登录');
+            return;
+        }
+        
+        const content = document.getElementById('commentContent').value.trim();
+        if (!content) {
+            showToast('评论内容不能为空');
+            return;
+        }
+        
+        // 创建新评论
+        const newComment = {
+            id: generateId(), // 生成唯一ID
+            materialId: currentCommentMaterialId,
+            author: currentUser,
+            content: content,
+            time: new Date().toISOString()
+        };
+        
+        allComments.push(newComment);
+        saveComments();
+        renderComments(); // 重新渲染评论
+        document.getElementById('commentContent').value = ''; // 清空输入框
+        showToast('评论发布成功');
+        
+        // 更新资料卡片的评论数
+        updateMaterialCommentCount(currentCommentMaterialId);
+    }
+
+    // 删除评论
+    function deleteComment(commentId) {
+        if (!confirm('确定要删除这条评论吗？')) return;
+        
+        const index = allComments.findIndex(comment => comment.id === commentId);
+        if (index === -1) {
+            showToast('评论不存在');
+            return;
+        }
+        
+        // 验证权限（只能删除自己的评论）
+        if (allComments[index].author !== currentUser) {
+            showToast('无权限删除该评论');
+            return;
+        }
+        
+        allComments.splice(index, 1);
+        saveComments();
+        renderComments(); // 重新渲染评论
+        showToast('评论已删除');
+        
+        // 更新资料卡片的评论数
+        updateMaterialCommentCount(currentCommentMaterialId);
+    }
+
+    // 更新资料卡片的评论数
+    function updateMaterialCommentCount(materialId) {
+        const commentCount = allComments.filter(comment => comment.materialId === materialId).length;
+        const commentBadge = document.querySelector(`[data-material-id="${materialId}"] .comment-count`);
+        if (commentBadge) {
+            commentBadge.textContent = commentCount;
+        }
+    }
+
+    // 格式化时间显示
+    function formatTime(timeStr) {
+        const date = new Date(timeStr);
+        const now = new Date();
+        const diff = now - date;
+        
+        // 小于1分钟
+        if (diff < 60 * 1000) {
+            return '刚刚';
+        }
+        // 小于1小时
+        if (diff < 60 * 60 * 1000) {
+            return `${Math.floor(diff / (60 * 1000))}分钟前`;
+        }
+        // 小于24小时
+        if (diff < 24 * 60 * 60 * 1000) {
+            return `${Math.floor(diff / (60 * 60 * 1000))}小时前`;
+        }
+        // 显示日期
+        return date.toLocaleDateString('zh-CN');
+    }
+
+    // 转义HTML特殊字符（防止XSS）
+    function escapeHtml(text) {
+        if (!text) return '';
+        return text.replace(/&/g, '&amp;')
+                   .replace(/</g, '&lt;')
+                   .replace(/>/g, '&gt;')
+                   .replace(/"/g, '&quot;')
+                   .replace(/'/g, '&#039;');
+    }
+
+    // 生成唯一ID
+    function generateId() {
+        return Date.now().toString(36) + Math.random().toString(36).substr(2);
+    }
+
+    // ==================== 集成到原有初始化流程 ====================
+    // 修改原有init函数，添加评论初始化
+    // 找到原有init函数，在loadData()后添加initComments()
+    // 原init函数修改后关键部分：
+    // function init() {
+    //     loadData();
+    //     initComments(); // 新增这行
+    //     loadSearchHistory();
+    //     // ... 原有代码
+    // }
+
+    // ==================== 修改资料卡片渲染逻辑（添加评论按钮） ====================
+    // 找到原有渲染资料卡片的函数（如renderMaterialsList），在卡片底部添加评论按钮
+    // 示例：在material-card的card-body末尾添加以下代码
+    /*
+    <div class="card-actions">
+        <button class="like-btn" onclick="toggleLike(${material.id})">
+            ❤️ <span class="like-count">${material.likes || 0}</span>
+        </button>
+        <button class="comment-btn" onclick="openCommentModal(${material.id})">
+            💬 <span class="comment-count">${allComments.filter(c => c.materialId === material.id).length}</span>
+        </button>
+    </div>
+    */
+
+    // ==================== 修复原有init函数，添加评论初始化 ====================
+    // 替换原有init函数的第一部分（保持其他逻辑不变）
+    function init() {
+        loadData();
+        initComments(); // 新增：初始化评论数据
+        loadSearchHistory();
+        renderAll();
+        checkAutoLogin();
+        document.getElementById('qrcodeUrl').value = getAppUrl('home');
+        validateLink();
+
+        document.getElementById('landingEnterBtn').addEventListener('click', hideLandingPage);
+        document.getElementById('landingLoginBtn').addEventListener('click', function() {
+            hideLandingPage();
+            showLoginModal();
+        });
+        document.getElementById('loginBtn').onclick = () => currentUser ? logout() : showLoginModal();
+
+        const searchInput = document.getElementById('searchInput');
+        searchInput.addEventListener('input', debounce(handleSearch, 300));
+        searchInput.addEventListener('focus', showSearchFilter);
+        document.addEventListener('click', hideSearchFilterOutside);
+        document.getElementById('searchClearBtn').addEventListener('click', clearSearchInput);
+
+        document.querySelectorAll('#searchFilterOptions .filter-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('#searchFilterOptions .filter-option').forEach(opt => opt.classList.remove('active'));
+                this.classList.add('active');
+                currentSearchFilter = this.dataset.filter;
+                handleSearch();
+            });
+        });
+
+        document.querySelectorAll('#searchTypeOptions .filter-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('#searchTypeOptions .filter-option').forEach(opt => opt.classList.remove('active'));
+                this.classList.add('active');
+                currentSearchType = this.dataset.type;
+                handleSearch();
+            });
+        });
+
+        document.getElementById('clearHistoryBtn').addEventListener('click', clearSearchHistory);
+        parseScanParams();
+        renderCategories();
+        renderSearchHistory();
+        
+        autoOpenAppFromScan();
+    }
+
+    // ==================== 补充原有缺失的工具函数（如果没有） ====================
+    // 显示提示框
+    function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.style.display = 'block';
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 2000);
+    }
+
+    // 防抖函数
+    function debounce(func, wait) {
+        let timeout;
+        return function() {
+            const context = this;
+            const args = arguments;
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(context, args), wait);
+        };
+    }
+
+    // 生成唯一ID（如果原有代码没有）
+    if (typeof generateId === 'undefined') {
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+    }
+
+    // ==================== 修改资料渲染函数（关键：添加评论按钮） ====================
+    // 找到原有渲染资料列表的函数（如renderMaterialsList），修改卡片结构
+    function renderMaterialsList() {
+        const materialsList = document.getElementById('materialsList');
+        const myMaterialsList = document.getElementById('myMaterialsList');
+        
+        // 清空列表
+        materialsList.innerHTML = '';
+        myMaterialsList.innerHTML = '';
+        
+        // 筛选当前分类的资料
+        let filteredMaterials = allMaterials.filter(material => {
+            if (currentCategory !== 'all' && material.category !== currentCategory) return false;
+            return true;
+        });
+        
+        // 处理搜索
+        const searchKeyword = document.getElementById('searchInput').value.trim().toLowerCase();
+        if (searchKeyword) {
+            filteredMaterials = filteredMaterials.filter(material => {
+                if (currentSearchFilter === 'title') {
+                    return material.title.toLowerCase().includes(searchKeyword);
+                } else if (currentSearchFilter === 'content') {
+                    return (material.content || '').toLowerCase().includes(searchKeyword);
+                } else if (currentSearchFilter === 'author') {
+                    return material.author.toLowerCase().includes(searchKeyword);
+                } else {
+                    // 全部内容
+                    return material.title.toLowerCase().includes(searchKeyword) ||
+                           (material.content || '').toLowerCase().includes(searchKeyword) ||
+                           material.author.toLowerCase().includes(searchKeyword) ||
+                           (material.description || '').toLowerCase().includes(searchKeyword);
+                }
+            });
+            
+            // 按类型筛选
+            if (currentSearchType !== 'all') {
+                filteredMaterials = filteredMaterials.filter(material => material.type === currentSearchType);
+            }
+        }
+        
+        if (filteredMaterials.length === 0) {
+            materialsList.innerHTML = `
+                <div class="empty-state">
+                    <i>🔍</i>
+                    <div>未找到相关资料</div>
+                </div>
+            `;
+        } else {
+            filteredMaterials.forEach(material => {
+                // 计算评论数
+                const commentCount = allComments.filter(c => c.materialId === material.id).length;
+                
+                // 生成卡片HTML
+                let mediaPreview = '';
+                if (material.type === 'image' && material.content) {
+                    mediaPreview = `
+                        <div class="media-preview">
+                            <img src="${material.content}" alt="${material.title}">
+                        </div>
+                    `;
+                } else if (material.type === 'video' && material.content) {
+                    mediaPreview = `
+                        <div class="media-preview">
+                            <video controls src="${material.content}" poster="" alt="${material.title}">
+                                您的浏览器不支持视频播放
+                            </video>
+                        </div>
+                    `;
+                } else if (material.type === 'link' && material.content) {
+                    mediaPreview = `
+                        <a href="${material.content}" target="_blank" class="link-url">
+                            ${material.content}
+                        </a>
+                    `;
+                }
+                
+                const cardHtml = `
+                    <div class="material-card" data-material-id="${material.id}">
+                        <div class="card-header">
+                            <span class="card-type">${getTypeIcon(material.type)} ${getTypeName(material.type)}</span>
+                            <span class="card-author">${material.author} · ${material.date}</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="card-title">${material.title}</div>
+                            ${material.description ? `<div style="font-size:14px; color:#666; margin-bottom:8px;">${material.description}</div>` : ''}
+                            ${material.type === 'text' ? `<div style="font-size:14px; line-height:1.5;">${material.content}</div>` : ''}
+                            ${mediaPreview}
+                            <div class="card-actions">
+                                <button class="like-btn ${userLikes[material.id] ? 'liked' : ''}" onclick="toggleLike(${material.id})">
+                                    ❤️ <span class="like-count">${material.likes || 0}</span>
+                                </button>
+                                <button class="comment-btn" onclick="openCommentModal(${material.id})">
+                                    💬 <span class="comment-count">${commentCount}</span>
+                                </button>
+                                ${currentUser === material.author ? 
+                                    `<button class="delete-btn" onclick="deleteMaterial(${material.id})">🗑️ 删除</button>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                materialsList.innerHTML += cardHtml;
+                
+                // 如果是当前用户的资料，添加到"我的"页面
+                if (currentUser === material.author) {
+                    myMaterialsList.innerHTML += cardHtml;
+                }
+            });
+        }
+        
+        // 处理"我的"页面空状态
+        if (currentUser && myMaterialsList.innerHTML === '') {
+            myMaterialsList.innerHTML = `
+                <div class="empty-state">
+                    <i>📤</i>
+                    <div>你还没有分享任何资料</div>
+                    <button class="btn btn-primary" style="margin-top:16px;" onclick="openAddModal()">立即分享</button>
+                </div>
+            `;
+        } else if (!currentUser) {
+            myMaterialsList.innerHTML = `
+                <div class="empty-state">
+                    <i>🔒</i>
+                    <div>请登录后查看我的分享</div>
+                    <button class="btn btn-primary" style="margin-top:16px;" onclick="showLoginModal()">立即登录</button>
+                </div>
+            `;
+        }
+    }
+
+    // 确保页面加载完成后初始化
+    window.onload = init;
+</script>
+
+<script>
+// ==============================================
+// 泥哇呜 云端自动同步（不修改原有代码，直接生效）
+// ==============================================
+const CONFIG = {
+  githubUser: "pei-JQ",
+  githubRepo: "pei-JQ.github.io",
+  githubToken: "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",
+  dataFile: "data.json"
+};
+
+async function syncToCloud() {
+  try {
+    const data = {
+      materials: JSON.parse(localStorage.getItem('niwawu_materials') || '[]'),
+      users: JSON.parse(localStorage.getItem('niwawu_users') || '[]'),
+      likes: JSON.parse(localStorage.getItem('niwawu_likes') || '[]'),
+      comments: JSON.parse(localStorage.getItem('niwawu_comments') || '{}'),
+    };
+
+    const content = btoa(JSON.stringify(data, null, 2));
+    const url = `https://api.github.com/repos/${CONFIG.githubUser}/${CONFIG.githubRepo}/contents/${CONFIG.dataFile}`;
+
+    const existing = await fetch(url).then(res => res.json());
+    const sha = existing.sha || undefined;
+
+    await fetch(url, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `token ${CONFIG.githubToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        message: '同步泥哇呜数据',
+        content: content,
+        sha: sha
+      })
+    });
+
+    alert('✅ 同步成功！所有设备都能看到你的内容啦');
+  } catch (e) {
+    alert('❌ 同步失败：' + e.message);
+  }
+}
+
+async function loadFromCloud() {
+  try {
+    const url = `https://raw.githubusercontent.com/${CONFIG.githubUser}/${CONFIG.githubRepo}/main/${CONFIG.dataFile}`;
+    const data = await fetch(url).then(res => res.json());
+
+    localStorage.setItem('niwawu_materials', JSON.stringify(data.materials || []));
+    localStorage.setItem('niwawu_users', JSON.stringify(data.users || []));
+    localStorage.setItem('niwawu_likes', JSON.stringify(data.likes || []));
+    localStorage.setItem('niwawu_comments', JSON.stringify(data.comments || {}));
+
+    alert('✅ 已加载云端最新内容！');
+    location.reload();
+  } catch (e) {
+    console.log('未找到云端数据，使用本地数据');
+  }
+}
+
+// 页面打开时自动加载云端数据
+window.addEventListener('load', () => {
+  setTimeout(loadFromCloud, 1000);
+});
+
+// 在页面添加【同步到云端】按钮（自动加到设置页）
+setInterval(() => {
+  const settingsPanel = document.querySelector('#settingsPage');
+  if (!settingsPanel) return;
+  if (settingsPanel.querySelector('.cloud-sync-btn')) return;
+
+  const btn = document.createElement('button');
+  btn.className = 'btn btn-primary cloud-sync-btn';
+  btn.innerText = '☁️ 同步内容到云端（让手机能看到）';
+  btn.style.marginTop = '10px';
+  btn.onclick = syncToCloud;
+  settingsPanel.appendChild(btn);
+}, 1000);
+</script>
